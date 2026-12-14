@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emberfall Tactics — The Sunken Banner</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--ink:#f4ead2;--mut:#b8a888;--gold:#e8b64c;--panel:#1d1a2e;--panel2:#282240;--line:#4a3f6b;--blue:#4da3ff;--red:#ff5a5a;--green:#62d98a}
+  body{background:radial-gradient(1200px 700px at 30% -10%,#3a2c5e 0%,#17142a 55%,#0d0b1c 100%);color:var(--ink);font-family:Georgia,'Times New Roman',serif;min-height:100vh;padding:14px 18px}
+  header{display:flex;align-items:baseline;gap:16px;max-width:1240px;margin:0 auto 10px}
+  h1{font-size:30px;letter-spacing:2px;color:var(--gold);text-shadow:0 2px 0 #5a3c10,0 4px 14px #000}
+  h1 small{font-size:14px;color:var(--mut);letter-spacing:3px}
+  #phase{margin-left:auto;font-size:17px;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:6px 18px}
+  #phase b{color:var(--gold)}
+  main{display:flex;gap:14px;max-width:1240px;margin:0 auto;align-items:flex-start}
+  #boardWrap{position:relative;flex:0 0 auto;border:3px solid #6b5320;border-radius:10px;box-shadow:0 14px 44px #000c,inset 0 0 0 2px #2a2145;overflow:hidden;background:#223}
+  canvas{display:block;cursor:pointer}
+  #banner{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at center,#0009 0%,#000d 78%);text-align:center;z-index:5}
+  #banner h2{font-size:52px;letter-spacing:4px;color:var(--gold);text-shadow:0 3px 0 #5a3c10,0 8px 30px #000}
+  #banner p{font-size:18px;color:var(--ink);margin:10px 0 18px;line-height:1.55}
+  aside{flex:1;min-width:300px;display:flex;flex-direction:column;gap:10px}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:10px;padding:10px 13px;box-shadow:0 6px 18px #0008}
+  .card h3{font-size:12px;letter-spacing:3px;color:var(--gold);margin-bottom:7px;text-transform:uppercase}
+  #turnOrder{display:flex;flex-wrap:wrap;gap:5px}
+  .chip{display:flex;align-items:center;gap:5px;font-size:12.5px;padding:3px 8px 3px 4px;border-radius:14px;border:1px solid var(--line);background:#17142acc}
+  .chip .dot{width:17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;border:1.5px solid #fff8}
+  .chip.foe{border-color:#7a3434}.chip.done{opacity:.42}.chip.done .nm{text-decoration:line-through}
+  .chip.now{outline:2px solid var(--gold);outline-offset:1px}
+  #unitCard{min-height:118px}
+  #unitName{font-size:21px;color:#fff}
+  #unitName span{font-size:13px;color:var(--mut)}
+  .hpbar{height:13px;background:#0c0a18;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin:6px 0;position:relative}
+  .hpbar i{display:block;height:100%;background:linear-gradient(90deg,#3fae5f,#7fe39a);transition:width .35s}
+  .hpbar.foe i{background:linear-gradient(90deg,#b03a3a,#ff7a6b)}
+  .hpbar b{position:absolute;inset:0;font-size:10.5px;display:flex;align-items:center;justify-content:center;color:#fff;text-shadow:0 1px 2px #000}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;font-size:12px;color:var(--mut)}
+  .stats b{display:block;font-size:17px;color:var(--ink)}
+  #unitSkill{font-size:13px;color:#d8c9a0;margin-top:7px;font-style:italic}
+  #forecast{display:none;border-color:#8a5a2a;background:linear-gradient(180deg,#3a2a1e,#241a2e)}
+  #forecast .vs{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+  #forecast .big{font-size:26px;color:var(--gold);font-weight:bold}
+  #forecast small{color:var(--mut)}
+  #log{height:104px;overflow-y:auto;font-size:13px;line-height:1.5;color:#d9cdb2}
+  #log div b{color:var(--gold)} #log .bad{color:#ff9a8a} #log .good{color:#9ae6b4}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  button{font-family:inherit;font-size:15px;padding:9px 16px;border-radius:8px;border:1px solid #8a6a2a;background:linear-gradient(180deg,#5a4520,#3d2d14);color:var(--ink);cursor:pointer}
+  button:hover:not(:disabled){background:linear-gradient(180deg,#7a5c28,#4d3a18)}
+  button:disabled{opacity:.4;cursor:default}
+  button.primary{background:linear-gradient(180deg,#2e6b3e,#1d4a29);border-color:#4da364;font-weight:bold}
+  .keys{font-size:12px;color:var(--mut);line-height:1.6}
+  .keys b{color:var(--ink);background:#ffffff18;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-family:monospace}
+  #legend{font-size:12.5px;color:var(--mut);line-height:1.75}
+  #legend i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:5px;vertical-align:-2px;border:1px solid #0009}
+</style>
+</head>
+<body>
+<header>
+  <h1>EMBERFALL <small>TACTICS · THE SUNKEN BANNER</small></h1>
+  <div id="phase">Wave <b>1 / 3</b> · Turn <b>1</b> · <b>Player Phase</b></div>
+</header>
+<main>
+  <div id="boardWrap">
+    <canvas id="cv" width="840" height="630"></canvas>
+    <div id="banner"><h2 id="bannerTitle">VICTORY</h2><p id="bannerText"></p><button class="primary" onclick="location.reload()">Play Again</button></div>
+  </div>
+  <aside>
+    <div class="card"><h3>⚔ Turn Order — by Speed</h3><div id="turnOrder"></div></div>
+    <div class="card" id="unitCard">
+      <div id="unitName">Select a hero <span>— click a blue-ringed unit</span></div>
+      <div class="hpbar" id="hpWrap" style="display:none"><i id="hpFill"></i><b id="hpText"></b></div>
+      <div class="stats" id="unitStats"></div>
+      <div id="unitSkill">Blue tiles = movement · red tiles = attack range. Forests grant +2 DEF, hills +1 ATK (and +1 range for archers). Rivers and ruins block movement — cross at the bridges. Defeat all 3 waves to raise the banner!</div>
+    </div>
+    <div class="card" id="forecast"><h3>⚔ Battle Forecast</h3><div class="vs" id="forecastBody"></div></div>
+    <div class="btns">
+      <button class="primary" id="endBtn">End Turn ⏭</button>
+      <button id="waitBtn" disabled>Wait</button>
+      <button id="undoBtn" disabled>Undo Move</button>
+      <button id="threatBtn" title="Show every tile an enemy could attack next phase (X)">☠ Danger Zone</button>
+      <button id="soundBtn">🔊 Sound</button>
+      <button onclick="location.reload()">↺ Restart</button>
+    </div>
+    <div class="card"><h3>📜 Battle Log</h3><div id="log"></div></div>
+    <div class="card" id="legend"><h3>Terrain</h3>
+      <i style="background:#5d8a4a"></i>Plain &nbsp;<i style="background:#2e5d33"></i>Forest +2 DEF, cost 2 &nbsp;<i style="background:#9a8a5a"></i>Hill +1 ATK, cost 2<br>
+      <i style="background:#2a5d8a"></i>River — impassable &nbsp;<i style="background:#8a6a42"></i>Bridge &nbsp;<i style="background:#6b6b7a"></i>Ruin — blocks
+      <div class="keys" style="margin-top:6px"><b>Click</b> select / move / attack · <b>Tab</b> next hero · <b>E</b> end turn · <b>Space</b> wait · <b>Esc</b> cancel · <b>X</b> danger zone · <b>←↑↓→</b> cursor + <b>Enter</b></div>
+    </div>
+  </aside>
+</main>
+<script>
+'use strict';
+/* ================================================================
+   EMBERFALL TACTICS — The Sunken Banner
+   A complete turn-based tactics game in one file.
+   Systems: terrain-cost movement (Dijkstra), attack-range overlays,
+   battle forecast, counterattacks, crits, splash magic, healing,
+   speed-based turn order, enemy AI (target scoring + pathing),
+   3 reinforcement waves, win/lose, WebAudio sound, keyboard+mouse.
+   ================================================================ */
+const W=12,H=9,T=70,cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const MAP=[
+  "..FF..WW..F.",
+  ".F...HWW.H..",
+  "...FF.BB..F.",
+  ".H..F....#..",
+  "..F...FF....",
+  ".R..H....F..",
+  "..FF..BB.H..",
+  ".H...FWW..F.",
+  "..F...WW...."];
+const TERRAIN={'.':{name:'Plain',cost:1,def:0},'R':{name:'Road',cost:1,def:0},
+  'F':{name:'Forest',cost:2,def:2},'H':{name:'Hill',cost:2,def:1,atk:1},
+  'W':{name:'River',cost:99,def:0},'B':{name:'Bridge',cost:1,def:0},'#':{name:'Ruin',cost:99,def:0}};
+const tile=(x,y)=>MAP[y][x], terr=(x,y)=>TERRAIN[tile(x,y)];
+const inB=(x,y)=>x>=0&&y>=0&&x<W&&y<H, dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+const key=(x,y)=>x+','+y;
+
+/* ---------- unit templates ---------- */
+const HEROES=[
+ {name:'Alden',cls:'Knight',icon:'♞',color:'#3a6fd8',hp:36,atk:11,def:6,mov:4,rmin:1,rmax:1,spd:5,crit:10,x:1,y:4,skill:'🛡 Bulwark — high DEF; counterattacks at full strength.'},
+ {name:'Mira',cls:'Archer',icon:'🏹',color:'#2e9e6b',hp:25,atk:10,def:2,mov:5,rmin:2,rmax:3,spd:8,crit:20,x:0,y:2,skill:'🎯 Longbow — range 2–3; +1 range from a hill. Cannot counter up close.'},
+ {name:'Soren',cls:'Mage',icon:'✦',color:'#8a4fd8',hp:23,atk:13,def:1,mov:4,rmin:1,rmax:2,spd:6,crit:15,x:0,y:6,skill:'🔥 Ember Nova — spells splash 4 damage onto enemies beside the target.'},
+ {name:'Lina',cls:'Cleric',icon:'✚',color:'#e8c84c',hp:27,atk:8,def:2,mov:5,rmin:1,rmax:2,spd:7,crit:5,x:1,y:7,skill:'💚 Mend — click a wounded ally in range 2 to heal 13 HP instead of attacking.',healer:true},
+ {name:'Kael',cls:'Rogue',icon:'🗡',color:'#d87a3a',hp:27,atk:9,def:3,mov:6,rmin:1,rmax:1,spd:10,crit:35,x:2,y:1,skill:'🌑 Shadowstep — fastest unit, 35% crit chance, huge movement.'}];
+const WAVES=[
+ [{name:'Grimfang',cls:'Wolf',icon:'🐺',color:'#7a4a3a',hp:20,atk:9,def:1,mov:6,rmin:1,rmax:1,spd:9,crit:15,x:10,y:1},
+  {name:'Brakk',cls:'Brute',icon:'👹',color:'#a83a3a',hp:34,atk:12,def:3,mov:4,rmin:1,rmax:1,spd:4,crit:10,x:10,y:4},
+  {name:'Vex',cls:'Hexer',icon:'☠',color:'#5a2a6b',hp:21,atk:11,def:1,mov:4,rmin:1,rmax:2,spd:6,crit:10,x:11,y:2},
+  {name:'Snik',cls:'Skirmisher',icon:'🦎',color:'#4a7a2a',hp:23,atk:9,def:2,mov:5,rmin:1,rmax:1,spd:8,crit:20,x:10,y:7},
+  {name:'Thorn',cls:'Spearman',icon:'🔱',color:'#8a5a2a',hp:27,atk:10,def:3,mov:4,rmin:1,rmax:2,spd:5,crit:10,x:11,y:5},
+  {name:'Howl',cls:'Wolf',icon:'🐺',color:'#6b4a5a',hp:20,atk:9,def:1,mov:6,rmin:1,rmax:1,spd:9,crit:15,x:11,y:8}],
+ [{name:'Morgath',cls:'Warlord',icon:'👑',color:'#8a1f1f',hp:40,atk:13,def:4,mov:4,rmin:1,rmax:1,spd:5,crit:15,x:10,y:4},
+  {name:'Pyre',cls:'Pyromancer',icon:'🔥',color:'#c85a1f',hp:22,atk:13,def:1,mov:4,rmin:1,rmax:2,spd:7,crit:15,x:11,y:1},
+  {name:'Fang',cls:'Wolf',icon:'🐺',color:'#7a4a3a',hp:22,atk:10,def:1,mov:6,rmin:1,rmax:1,spd:9,crit:15,x:10,y:0},
+  {name:'Gore',cls:'Brute',icon:'👹',color:'#a83a3a',hp:36,atk:12,def:3,mov:4,rmin:1,rmax:1,spd:4,crit:10,x:10,y:7},
+  {name:'Wisp',cls:'Hexer',icon:'☠',color:'#5a2a6b',hp:22,atk:12,def:1,mov:4,rmin:1,rmax:2,spd:6,crit:10,x:11,y:6},
+  {name:'Dart',cls:'Skirmisher',icon:'🦎',color:'#4a7a2a',hp:24,atk:10,def:2,mov:5,rmin:1,rmax:1,spd:8,crit:25,x:11,y:3}],
+ [{name:'Malachar',cls:'Dread Captain',icon:'💀',color:'#3a1f4a',hp:48,atk:14,def:5,mov:4,rmin:1,rmax:2,spd:6,crit:20,x:10,y:4},
+  {name:'Cinder',cls:'Pyromancer',icon:'🔥',color:'#c85a1f',hp:24,atk:14,def:1,mov:4,rmin:1,rmax:2,spd:7,crit:15,x:11,y:2},
+  {name:'Ravage',cls:'Brute',icon:'👹',color:'#a83a3a',hp:38,atk:13,def:3,mov:4,rmin:1,rmax:1,spd:4,crit:10,x:10,y:1},
+  {name:'Nightfang',cls:'Wolf',icon:'🐺',color:'#4a3a5a',hp:24,atk:11,def:2,mov:6,rmin:1,rmax:1,spd:10,crit:20,x:10,y:7},
+  {name:'Hexmother',cls:'Hexer',icon:'☠',color:'#6b1f4a',hp:24,atk:13,def:2,mov:4,rmin:1,rmax:2,spd:6,crit:15,x:11,y:6},
+  {name:'Vandal',cls:'Warlord',icon:'👑',color:'#8a1f1f',hp:42,atk:13,def:4,mov:4,rmin:1,rmax:1,spd:5,crit:15,x:11,y:8}]];
+
+/* ---------- state ---------- */
+let units=[],sel=null,hover=null,cursor={x:1,y:4},phase='player',wave=1,turn=1,busy=false,gameOver=false;
+let moveTiles=new Map(),preMove=null,floaters=[],shake=0,soundOn=true,kills=0;
+let showThreat=false,threatTiles=new Set();
+/* Danger zone: union of every tile any living enemy could attack after moving,
+   computed from real terrain-cost reachability — the classic tactics safety check. */
+function computeThreat(){threatTiles.clear();if(!showThreat)return;
+  for(const e of foes())for(const node of reachable(e).values()){
+    const probe={...e,x:node.x,y:node.y};
+    for(const p of attackTiles(probe))threatTiles.add(key(p.x,p.y));}}
+const heroes=()=>units.filter(u=>u.side==='P'&&u.hp>0), foes=()=>units.filter(u=>u.side==='E'&&u.hp>0);
+const unitAt=(x,y)=>units.find(u=>u.hp>0&&u.x===x&&u.y===y);
+function mkUnit(t,side){return{...t,side,maxhp:t.hp,acted:false,moved:false,px:t.x*T,py:t.y*T,flash:0};}
+function spawnWave(n){WAVES[n-1].forEach(t=>units.push(mkUnit(t,'E')));}
+function init(){units=HEROES.map(t=>mkUnit(t,'P'));spawnWave(1);
+  log('⚔ <b>Wave 1</b> — the Ashen Horde holds the far bank. Cross the bridges and defeat them!');
+  log('Select a hero: blue tiles show movement, red shows attack range.');refresh();}
+
+/* ---------- sound (WebAudio blips, no assets) ---------- */
+let AC=null;
+function beep(f,d=.09,type='square',v=.05,slide=0){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+  const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;
+  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide),AC.currentTime+d);
+  g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);
+  o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+const sfx={select:()=>beep(660,.06),move:()=>beep(330,.08,'triangle',.04,120),hit:()=>beep(160,.14,'sawtooth',.07,-90),
+  crit:()=>{beep(880,.1,'sawtooth',.07,500);setTimeout(()=>beep(1320,.14,'sawtooth',.06),70);},
+  heal:()=>{beep(523,.12,'sine',.06);setTimeout(()=>beep(784,.16,'sine',.06),90);},
+  die:()=>beep(300,.35,'sawtooth',.06,-240),turn:()=>beep(440,.12,'triangle',.05,220),
+  win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.25,'triangle',.07),i*140))};
+
+/* ---------- movement & range ---------- */
+function reachable(u){ /* Dijkstra over terrain costs; allies passable, enemies block */
+  const best=new Map([[key(u.x,u.y),{x:u.x,y:u.y,cost:0,prev:null}]]),q=[best.get(key(u.x,u.y))];
+  while(q.length){q.sort((a,b)=>a.cost-b.cost);const c=q.shift();
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=c.x+dx,y=c.y+dy;if(!inB(x,y))continue;
+      const t=terr(x,y);if(t.cost>50)continue;const occ=unitAt(x,y);
+      if(occ&&occ!==u&&occ.side!==u.side)continue;
+      const nc=c.cost+t.cost;if(nc>u.mov)continue;const k=key(x,y);
+      if(!best.has(k)||nc<best.get(k).cost){const n={x,y,cost:nc,prev:c};best.set(k,n);q.push(n);}}}
+  for(const[k,v]of[...best]){const occ=unitAt(v.x,v.y);if(occ&&occ!==u)best.delete(k);}
+  return best;}
+function rangeOf(u){return{rmin:u.rmin,rmax:u.rmax+((u.cls==='Archer'&&tile(u.x,u.y)==='H')?1:0)};}
+function attackTiles(u){const{rmin,rmax}=rangeOf(u),out=[];
+  for(let x=0;x<W;x++)for(let y=0;y<H;y++){const d=Math.abs(x-u.x)+Math.abs(y-u.y);
+    if(d>=rmin&&d<=rmax)out.push({x,y});}return out;}
+function canHit(a,b){const d=dist(a,b),r=rangeOf(a);return d>=r.rmin&&d<=r.rmax;}
+function damage(a,b){const hill=tile(a.x,a.y)==='H'?1:0;
+  return Math.max(1,a.atk+hill-b.def-terr(b.x,b.y).def);}
+
+/* ---------- combat ---------- */
+function floatText(u,txt,color){floaters.push({x:u.x*T+T/2,y:u.y*T+8,txt,color,t:0});}
+function strike(a,b,isCounter){
+  let dmg=damage(a,b);const crit=Math.random()*100<a.crit;
+  if(crit)dmg=Math.round(dmg*1.6);
+  if(isCounter&&a.cls!=='Knight')dmg=Math.max(1,Math.round(dmg*.7));
+  b.hp-=dmg;b.flash=10;shake=Math.max(shake,crit?7:3);
+  floatText(b,(crit?'CRIT ':'')+'-'+dmg,crit?'#ffd84c':'#ff8a7a');
+  crit?sfx.crit():sfx.hit();
+  log(`${isCounter?'↩ Counter! ':''}<b>${a.name}</b> hits <b>${b.name}</b> for <b>${dmg}</b>${crit?' (CRITICAL!)':''} — ${Math.max(0,b.hp)}/${b.maxhp} HP left.`,b.side==='P'?'bad':'');
+  if(a.cls==='Mage'&&!isCounter)for(const o of units) /* ember splash */
+    if(o.hp>0&&o.side!==a.side&&o!==b&&dist(o,b)===1){o.hp-=4;o.flash=10;floatText(o,'-4 splash','#ffb04c');
+      log(`🔥 Ember splash burns <b>${o.name}</b> for 4.`);}
+  checkDeath(b);return dmg;}
+function checkDeath(u){if(u.hp<=0&&!u.dead){u.dead=true;u.hp=0;sfx.die();floatText(u,'☠','#fff');
+  log(`☠ <b>${u.name}</b> the ${u.cls} has fallen!`,u.side==='P'?'bad':'good');
+  if(u.side==='E')kills++;if(sel===u)sel=null;}}
+function doAttack(a,b){strike(a,b,false);
+  if(b.hp>0&&canHit(b,a))setTimeout(()=>{if(a.hp>0&&b.hp>0){strike(b,a,true);afterAction();}},420);
+  else setTimeout(afterAction,260);}
+function doHeal(a,b){const amt=Math.min(13,b.maxhp-b.hp);b.hp+=amt;sfx.heal();
+  floatText(b,'+'+amt+' HP','#7fe39a');log(`💚 <b>${a.name}</b> mends <b>${b.name}</b> for <b>${amt}</b> HP.`,'good');
+  setTimeout(afterAction,260);}
+
+/* ---------- flow ---------- */
+function afterAction(){refresh();
+  if(gameOver)return;
+  if(foes().length===0){waveCleared();return;}
+  if(heroes().length===0){endGame(false);return;}
+  if(phase==='player'&&heroes().every(u=>u.acted))setTimeout(endPlayerPhase,450);}
+function waveCleared(){
+  if(wave>=3){endGame(true);return;}
+  wave++;heroes().forEach(u=>{u.hp=Math.min(u.maxhp,u.hp+6);u.acted=false;u.moved=false;});
+  units=units.filter(u=>u.hp>0);spawnWave(wave);sel=null;moveTiles.clear();preMove=null;
+  log(`🌊 <b>Wave ${wave}!</b> Reinforcements storm the far bank. Your party recovers <b>6 HP</b> and readies again.`,'good');
+  floaters.push({x:420,y:300,txt:'— WAVE '+wave+' —',color:'#ffd84c',t:0,big:true});sfx.turn();refresh();}
+function endGame(won){gameOver=true;phase='over';
+  const alive=heroes().length;
+  document.getElementById('bannerTitle').textContent=won?'🏆 VICTORY!':'💀 DEFEAT';
+  document.getElementById('bannerText').innerHTML=won
+    ?`The Sunken Banner rises over Emberfall once more!<br>All <b>3 waves</b> defeated in <b>${turn} turns</b> · ${kills} enemies slain · ${alive}/5 heroes standing.`
+    :`The banner sinks beneath the river…<br>You survived to <b>Wave ${wave}</b>, turn <b>${turn}</b>, felling ${kills} enemies.`;
+  document.getElementById('banner').style.display='flex';
+  won?sfx.win():sfx.die();refresh();}
+function endPlayerPhase(){if(phase!=='player'||gameOver)return;
+  phase='enemy';sel=null;moveTiles.clear();preMove=null;
+  log('🌙 <b>Enemy Phase</b> — the horde advances!','bad');sfx.turn();refresh();
+  setTimeout(enemyPhase,650);}
+async function enemyPhase(){
+  const order=foes().sort((a,b)=>b.spd-a.spd);
+  for(const u of order){if(u.hp<=0||gameOver)continue;sel=u;refresh();await wait(420);
+    await enemyAct(u);u.acted=true;refresh();await wait(300);
+    if(heroes().length===0){endGame(false);return;}}
+  if(foes().length===0){waveCleared();return;}
+  turn++;phase='player';sel=null;
+  units.forEach(u=>{u.acted=false;u.moved=false;});
+  log(`☀ <b>Turn ${turn} — Player Phase.</b> Your move, commander.`,'good');sfx.turn();refresh();}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function animateMove(u,path){for(const p of path){u.x=p.x;u.y=p.y;sfx.move();await wait(150);}refresh();}
+function pathTo(node){const p=[];for(let n=node;n&&n.prev;n=n.prev)p.unshift({x:n.x,y:n.y});return p;}
+async function enemyAct(u){
+  const reach=reachable(u),targets=heroes();if(!targets.length)return;
+  /* score every reachable tile: best attack (weakest target, kill bonus), else advance */
+  let best=null;
+  for(const node of reach.values()){
+    const probe={...u,x:node.x,y:node.y};
+    for(const t of targets)if(canHit(probe,t)){
+      const dmg=damage(probe,t),score=1000+dmg*10+(dmg>=t.hp?500:0)+(t.maxhp-t.hp)-node.cost;
+      if(!best||score>best.score)best={node,target:t,score};}
+    if(!best||best.score<1000){
+      const d=Math.min(...targets.map(t=>Math.abs(t.x-node.x)+Math.abs(t.y-node.y)));
+      const score=500-d*20-node.cost+(terr(node.x,node.y).def*6);
+      if(!best||score>best.score)best={node,target:null,score};}}
+  if(best&&best.node.cost>0)await animateMove(u,pathTo(best.node));
+  if(best&&best.target&&best.target.hp>0&&canHit(u,best.target)){
+    log(`⚔ <b>${u.name}</b> attacks <b>${best.target.name}</b>!`,'bad');
+    await wait(280);strike(u,best.target,false);
+    if(best.target.hp>0&&canHit(best.target,u)){await wait(420);strike(best.target,u,true);}
+    refresh();}
+  else log(`👣 <b>${u.name}</b> advances across the field.`);}
+
+/* ---------- player input ---------- */
+function select(u){sel=u;moveTiles=u.moved?new Map():reachable(u);sfx.select();refresh();}
+function deselect(){sel=null;moveTiles.clear();preMove=null;refresh();}
+async function clickTile(x,y){
+  if(busy||phase!=='player'||gameOver)return;cursor={x,y};
+  const u=unitAt(x,y);
+  if(sel&&!sel.acted){
+    if(u&&u.side==='E'&&canHit(sel,u)){busy=true;const a=sel;sel.acted=true;moveTiles.clear();preMove=null;
+      log(`⚔ <b>${a.name}</b> attacks <b>${u.name}</b>!`);doAttack(a,u);busy=false;refresh();return;}
+    if(u&&u.side==='P'&&u!==sel&&sel.healer&&dist(sel,u)<=2&&u.hp<u.maxhp){
+      const a=sel;a.acted=true;moveTiles.clear();preMove=null;doHeal(a,u);refresh();return;}
+    if(!sel.moved&&moveTiles.has(key(x,y))&&(x!==sel.x||y!==sel.y)){
+      busy=true;preMove={x:sel.x,y:sel.y};const node=moveTiles.get(key(x,y));
+      await animateMove(sel,pathTo(node));sel.moved=true;moveTiles.clear();busy=false;
+      log(`👣 <b>${sel.name}</b> moves to ${terr(x,y).name}${terr(x,y).def?' (+'+terr(x,y).def+' DEF)':''}. Now attack, heal, or Wait.`);
+      refresh();return;}
+  }
+  if(u&&u.side==='P'&&!u.acted)select(u);
+  else if(u) {sel=u;moveTiles.clear();refresh();}
+  else deselect();}
+cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect();
+  clickTile(Math.floor((e.clientX-r.left)/T),Math.floor((e.clientY-r.top)/T));});
+cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect();
+  const x=Math.floor((e.clientX-r.left)/T),y=Math.floor((e.clientY-r.top)/T);
+  if(inB(x,y)){cursor={x,y};const u=unitAt(x,y);if(u!==hover){hover=u;refresh();}}});
+cv.addEventListener('contextmenu',e=>{e.preventDefault();undoMove();});
+function undoMove(){if(sel&&preMove&&!sel.acted&&phase==='player'){
+  sel.x=preMove.x;sel.y=preMove.y;sel.moved=false;preMove=null;moveTiles=reachable(sel);
+  log(`↩ <b>${sel.name}</b> steps back.`);refresh();}}
+document.getElementById('endBtn').onclick=()=>{if(phase==='player'&&!busy)endPlayerPhase();};
+document.getElementById('waitBtn').onclick=waitUnit;
+function waitUnit(){if(sel&&sel.side==='P'&&!sel.acted&&phase==='player'){
+  log(`⏳ <b>${sel.name}</b> waits, weapon ready.`);sel.acted=true;moveTiles.clear();preMove=null;afterAction();}}
+document.getElementById('undoBtn').onclick=undoMove;
+function toggleThreat(){showThreat=!showThreat;computeThreat();
+  document.getElementById('threatBtn').textContent=showThreat?'☠ Danger: ON':'☠ Danger Zone';
+  if(showThreat)log('☠ <b>Danger Zone</b> shown — hatched tiles are where an enemy could strike next phase. Keep wounded heroes out!','bad');
+  refresh();}
+document.getElementById('threatBtn').onclick=toggleThreat;
+document.getElementById('soundBtn').onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?'🔊 Sound':'🔇 Muted';};
+document.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(k==='arrowleft'||k==='a')cursor.x=Math.max(0,cursor.x-1);
+  else if(k==='arrowright'||k==='d')cursor.x=Math.min(W-1,cursor.x+1);
+  else if(k==='arrowup'||k==='w')cursor.y=Math.max(0,cursor.y-1);
+  else if(k==='arrowdown'||k==='s')cursor.y=Math.min(H-1,cursor.y+1);
+  else if(k==='enter')clickTile(cursor.x,cursor.y);
+  else if(k==='e')endPlayerPhase();
+  else if(k==='x')toggleThreat();
+  else if(k===' '){e.preventDefault();waitUnit();}
+  else if(k==='escape')preMove?undoMove():deselect();
+  else if(k==='tab'){e.preventDefault();const ready=heroes().filter(u=>!u.acted);
+    if(ready.length){const i=ready.indexOf(sel);select(ready[(i+1)%ready.length]);cursor={x:sel.x,y:sel.y};}}
+  hover=unitAt(cursor.x,cursor.y);refresh();});
+
+/* ---------- sidebar / HUD ---------- */
+const $=id=>document.getElementById(id);
+function log(html,cls){const d=document.createElement('div');if(cls)d.className=cls;d.innerHTML=html;
+  const box=$('log');box.appendChild(d);box.scrollTop=box.scrollHeight;}
+function refresh(){
+  computeThreat();
+  $('phase').innerHTML=`Wave <b>${wave} / 3</b> · Turn <b>${turn}</b> · <b>${phase==='player'?'☀ Player Phase':phase==='enemy'?'🌙 Enemy Phase':'Battle Over'}</b> · Foes left <b>${foes().length}</b>`;
+  const order=units.filter(u=>u.hp>0).sort((a,b)=>b.spd-a.spd);
+  $('turnOrder').innerHTML=order.map(u=>
+    `<span class="chip ${u.side==='E'?'foe':''} ${u.acted?'done':''} ${u===sel?'now':''}" title="${u.cls} · SPD ${u.spd} · HP ${u.hp}/${u.maxhp}">
+     <span class="dot" style="background:${u.color}">${u.icon}</span><span class="nm">${u.name}</span>${u.acted?'✓':''}</span>`).join('');
+  const u=hover||sel;
+  if(u){$('unitName').innerHTML=`${u.icon} ${u.name} <span>${u.cls} · ${u.side==='P'?'Hero':'Enemy'} · on ${terr(u.x,u.y).name}${u.acted?' · acted ✓':''}</span>`;
+    $('hpWrap').style.display='block';$('hpWrap').className='hpbar'+(u.side==='E'?' foe':'');
+    $('hpFill').style.width=(100*u.hp/u.maxhp)+'%';$('hpText').textContent=`HP ${u.hp} / ${u.maxhp}`;
+    const r=rangeOf(u);
+    $('unitStats').innerHTML=[['ATK',u.atk],['DEF',u.def+terr(u.x,u.y).def],['MOVE',u.mov],
+      ['RANGE',r.rmin===r.rmax?r.rmax:r.rmin+'–'+r.rmax],['SPD',u.spd]]
+      .map(s=>`<div><b>${s[1]}</b>${s[0]}</div>`).join('');
+    $('unitSkill').textContent=u.skill||(u.side==='E'?'⚠ Hostile — it will hunt your weakest hero. Check the forecast before engaging.':'');
+  } else {$('unitName').innerHTML='Select a hero <span>— click a blue-ringed unit</span>';
+    $('hpWrap').style.display='none';$('unitStats').innerHTML='';
+    $('unitSkill').textContent='Blue tiles = movement · red tiles = attack range. Forests grant +2 DEF, hills +1 ATK (and +1 range for archers). Defeat all 3 waves!';}
+  /* forecast when a hero is selected and an enemy hovered in range */
+  const fc=$('forecast');
+  if(sel&&sel.side==='P'&&hover&&hover.side==='E'&&canHit(sel,hover)&&phase==='player'){
+    const dmg=damage(sel,hover),counter=hover.hp>dmg&&canHit(hover,sel)?Math.max(1,Math.round(damage(hover,sel)*.7)):0;
+    fc.style.display='block';
+    $('forecastBody').innerHTML=`<div>${sel.icon} <b>${sel.name}</b><br><small>${sel.hp}/${sel.maxhp} HP</small></div>
+      <div style="text-align:center"><span class="big">${dmg}</span><br><small>damage · ${sel.crit}% crit${dmg>=hover.hp?' · ☠ LETHAL':''}</small></div>
+      <div style="text-align:right">${hover.icon} <b>${hover.name}</b><br><small>${hover.hp}/${hover.maxhp} HP</small></div>
+      <div style="text-align:center"><span class="big" style="color:#ff8a7a">${counter||'—'}</span><br><small>${counter?'counter dmg':'no counter'}</small></div>`;
+  } else fc.style.display='none';
+  $('endBtn').disabled=phase!=='player'||busy||gameOver;
+  $('waitBtn').disabled=!(sel&&sel.side==='P'&&!sel.acted&&phase==='player');
+  $('undoBtn').disabled=!preMove;
+}
+
+/* ---------- rendering ---------- */
+let t0=performance.now();
+function draw(now){
+  const t=(now-t0)/1000;ctx.save();
+  if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.85;if(shake<.3)shake=0;}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)drawTile(x,y,t);
+  /* danger-zone hatch under everything else */
+  if(showThreat)for(const k of threatTiles){const[x,y]=k.split(',').map(Number);
+    ctx.fillStyle='rgba(200,30,60,.28)';ctx.fillRect(x*T+1,y*T+1,T-2,T-2);
+    ctx.strokeStyle='rgba(255,80,110,.5)';ctx.lineWidth=1.5;ctx.beginPath();
+    ctx.moveTo(x*T+4,y*T+T-4);ctx.lineTo(x*T+T-4,y*T+4);ctx.stroke();}
+  /* movement overlay */
+  if(sel&&phase==='player')for(const n of moveTiles.values()){
+    ctx.fillStyle='rgba(77,163,255,.42)';ctx.fillRect(n.x*T+2,n.y*T+2,T-4,T-4);
+    ctx.strokeStyle='rgba(160,210,255,.8)';ctx.lineWidth=1.5;ctx.strokeRect(n.x*T+2,n.y*T+2,T-4,T-4);}
+  /* attack-range overlay from selected unit's position */
+  if(sel&&!sel.acted)for(const p of attackTiles(sel)){
+    const occ=unitAt(p.x,p.y),isTarget=occ&&occ.side!==sel.side;
+    ctx.fillStyle=isTarget?'rgba(255,60,60,.5)':'rgba(255,90,90,.16)';
+    ctx.fillRect(p.x*T+3,p.y*T+3,T-6,T-6);
+    if(isTarget){ctx.strokeStyle='#ff4040';ctx.lineWidth=2.5;ctx.strokeRect(p.x*T+3,p.y*T+3,T-6,T-6);}}
+  /* heal targets */
+  if(sel&&sel.healer&&!sel.acted)for(const u of heroes())
+    if(u!==sel&&u.hp<u.maxhp&&dist(sel,u)<=2){ctx.strokeStyle='#62d98a';ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(u.x*T+T/2,u.y*T+T/2,30+Math.sin(t*5)*2,0,7);ctx.stroke();}
+  /* cursor */
+  ctx.strokeStyle='#ffd84c';ctx.lineWidth=2.5;
+  ctx.strokeRect(cursor.x*T+1.5,cursor.y*T+1.5,T-3,T-3);
+  for(const u of units)if(u.hp>0)drawUnit(u,t);
+  /* floating combat text */
+  floaters=floaters.filter(f=>f.t<70);
+  for(const f of floaters){f.t++;ctx.globalAlpha=1-f.t/70;
+    ctx.font=`bold ${f.big?40:19}px Georgia`;ctx.textAlign='center';
+    ctx.lineWidth=4;ctx.strokeStyle='#000a';const yy=f.y-f.t*.7;
+    ctx.strokeText(f.txt,f.x,yy);ctx.fillStyle=f.color;ctx.fillText(f.txt,f.x,yy);}
+  ctx.globalAlpha=1;ctx.restore();
+  requestAnimationFrame(draw);}
+function drawTile(x,y,t){
+  const c=tile(x,y),px=x*T,py=y*T,alt=(x+y)%2;
+  const base={'.':alt?'#5d8a4a':'#649452','R':'#a8895a','F':alt?'#3a6b3d':'#356338',
+    'H':alt?'#9a8a5a':'#a3925f','W':'#2a5d8a','B':'#8a6a42','#':'#5a5a6b'}[c];
+  ctx.fillStyle=base;ctx.fillRect(px,py,T,T);
+  ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=1;ctx.strokeRect(px+.5,py+.5,T-1,T-1);
+  const rnd=(a,b)=>{const v=Math.sin(x*127.1+y*311.7+a*74.7)*43758.5453;return(v-Math.floor(v))*b;};
+  if(c==='.'||c==='R'){ctx.fillStyle='rgba(255,255,220,.16)';
+    for(let i=0;i<4;i++)ctx.fillRect(px+8+rnd(i,54),py+8+rnd(i+9,54),3,5);}
+  if(c==='F'){for(let i=0;i<3;i++){const tx=px+16+i*19+rnd(i,6),ty=py+52;
+    ctx.fillStyle='#4a3220';ctx.fillRect(tx-2,ty-8,4,9);
+    ctx.fillStyle=i%2?'#1f4d28':'#276233';
+    ctx.beginPath();ctx.moveTo(tx,ty-42);ctx.lineTo(tx-13,ty-8);ctx.lineTo(tx+13,ty-8);ctx.fill();
+    ctx.beginPath();ctx.moveTo(tx,ty-52);ctx.lineTo(tx-10,ty-24);ctx.lineTo(tx+10,ty-24);ctx.fill();}}
+  if(c==='H'){ctx.fillStyle='rgba(90,72,40,.55)';
+    ctx.beginPath();ctx.moveTo(px+8,py+58);ctx.lineTo(px+35,py+14);ctx.lineTo(px+62,py+58);ctx.fill();
+    ctx.fillStyle='#e8e2cc';ctx.beginPath();ctx.moveTo(px+27,py+27);ctx.lineTo(px+35,py+14);ctx.lineTo(px+43,py+27);ctx.lineTo(px+35,py+32);ctx.fill();}
+  if(c==='W'){ctx.strokeStyle='rgba(180,225,255,.55)';ctx.lineWidth=2;
+    for(let i=0;i<3;i++){ctx.beginPath();
+      for(let s=0;s<=T;s+=7)ctx.lineTo(px+s,py+16+i*20+Math.sin(t*2.2+x+s*.12+i)*3);ctx.stroke();}}
+  if(c==='B'){ctx.fillStyle='#6e5230';for(let i=0;i<5;i++)ctx.fillRect(px+3,py+6+i*13,T-6,9);
+    ctx.fillStyle='#4a3618';ctx.fillRect(px+2,py+2,6,T-4);ctx.fillRect(px+T-8,py+2,6,T-4);}
+  if(c==='#'){ctx.fillStyle='#7a7a8c';ctx.fillRect(px+10,py+22,20,38);ctx.fillRect(px+36,py+10,24,50);
+    ctx.fillStyle='#5a5a6b';ctx.fillRect(px+40,py+18,7,10);ctx.fillRect(px+15,py+32,6,9);
+    ctx.fillStyle='#8f8fa3';ctx.fillRect(px+8,py+18,24,6);ctx.fillRect(px+34,py+6,28,6);}}
+function drawUnit(u,t){
+  /* smooth slide toward logical tile */
+  u.px+=(u.x*T-u.px)*.22;u.py+=(u.y*T-u.py)*.22;
+  const cx=u.px+T/2,bob=Math.sin(t*3+u.x+u.y)*1.6,cy=u.py+T/2+bob;
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(cx,u.py+T-9,22,7,0,0,7);ctx.fill();
+  const dim=u.acted&&phase==='player'&&u.side==='P';
+  ctx.globalAlpha=dim?.55:1;
+  /* selection ring */
+  if(u===sel){ctx.strokeStyle='#ffd84c';ctx.lineWidth=3.5;
+    ctx.beginPath();ctx.arc(cx,cy,30+Math.sin(t*6)*2,0,7);ctx.stroke();}
+  else if(u.side==='P'&&!u.acted&&phase==='player'){ctx.strokeStyle='rgba(120,190,255,.85)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(cx,cy,29,0,7);ctx.stroke();}
+  /* token body */
+  const g=ctx.createRadialGradient(cx-9,cy-12,4,cx,cy,28);
+  g.addColorStop(0,'#ffffff');g.addColorStop(.25,u.color);g.addColorStop(1,'#14101f');
+  ctx.fillStyle=u.flash>0?'#ffffff':g;if(u.flash>0)u.flash--;
+  ctx.beginPath();ctx.arc(cx,cy,26,0,7);ctx.fill();
+  ctx.lineWidth=3;ctx.strokeStyle=u.side==='P'?'#bfe0ff':'#ffb0a0';ctx.stroke();
+  ctx.font='27px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(u.icon,cx,cy+1);
+  /* name + hp bar */
+  ctx.font='bold 11px Georgia';ctx.lineWidth=3;ctx.strokeStyle='#000c';
+  ctx.strokeText(u.name,cx,u.py+9);ctx.fillStyle='#fff';ctx.fillText(u.name,cx,u.py+9);
+  const bw=48,bx=cx-bw/2,by=u.py+T-13;
+  ctx.fillStyle='#000a';ctx.fillRect(bx-1,by-1,bw+2,8);
+  ctx.fillStyle=u.hp/u.maxhp>.35?(u.side==='P'?'#62d98a':'#ff7a6b'):'#ffd84c';
+  ctx.fillRect(bx,by,bw*Math.max(0,u.hp/u.maxhp),6);
+  ctx.font='bold 9px Georgia';ctx.fillStyle='#fff';
+  ctx.fillText(u.hp+'',cx,by+3.5);
+  if(u.acted&&u.side==='P'){ctx.font='15px serif';ctx.fillText('✓',cx+24,cy-20);}
+  ctx.globalAlpha=1;ctx.textBaseline='alphabetic';}
+
+/* ---------- demo staging for screenshots (?demo=1..4) ---------- */
+function stageDemo(n){
+  const P=Object.fromEntries(heroes().map(u=>[u.name,u])),E=foes();
+  if(n===1){ /* archer selected: blue movement + red range, full squads */
+    P.Mira.x=3;P.Mira.y=3;P.Alden.x=4;P.Alden.y=4;P.Kael.x=4;P.Kael.y=1;
+    P.Soren.x=3;P.Soren.y=6;P.Lina.x=2;P.Lina.y=7;cursor={x:3,y:3};select(P.Mira);
+    log('🏹 <b>Mira</b> the Archer is selected — blue = movement, red = bow range 2–3.');}
+  if(n===2){ /* mage vs hexer forecast, mid-battle damage */
+    P.Soren.x=7;P.Soren.y=4;P.Alden.x=6;P.Alden.y=3;P.Alden.hp=24;P.Mira.x=5;P.Mira.y=2;
+    P.Kael.x=7;P.Kael.y=6;P.Kael.hp=19;P.Lina.x=5;P.Lina.y=6;
+    E[1].x=8;E[1].y=4;E[1].hp=18;E[2].x=9;E[2].y=3;E[0].hp=13;E[3].hp=16;
+    P.Alden.acted=true;P.Kael.acted=true;turn=3;cursor={x:8,y:4};hover=E[1];select(P.Soren);
+    log('✦ <b>Soren</b> lines up an Ember Nova on <b>Brakk</b> — check the forecast! Splash will burn neighbours.');}
+  if(n===3){ /* enemy phase, wave 2, battered party */
+    wave=2;turn=6;phase='enemy';
+    units=units.filter(u=>u.side==='P');spawnWave(2);
+    P.Alden.x=7;P.Alden.y=4;P.Alden.hp=17;P.Mira.x=6;P.Mira.y=2;P.Mira.hp=14;
+    P.Soren.x=6;P.Soren.y=6;P.Soren.hp=9;P.Lina.x=5;P.Lina.y=5;P.Kael.x=8;P.Kael.y=6;P.Kael.hp=12;
+    const e=foes();e[0].x=8;e[0].y=4;e[0].hp=26;e[3].x=8;e[3].y=7;e[1].hp=15;e[2].x=9;e[2].y=1;
+    heroes().forEach(u=>u.acted=true);sel=e[0];cursor={x:8,y:4};hover=e[0];
+    showThreat=true;document.getElementById('threatBtn').textContent='☠ Danger: ON';
+    log('🌙 <b>Enemy Phase</b> — Morgath the Warlord charges Alden!');
+    log('💚 Lina mended Kael for <b>11</b> HP.','good');
+    log('☠ <b>Fang</b> the Wolf has fallen!','good');kills=7;}
+  if(n===4){ /* victory */
+    wave=3;turn=11;kills=18;units=units.filter(u=>u.side==='P');
+    P.Alden.x=8;P.Alden.y=4;P.Alden.hp=14;P.Mira.x=7;P.Mira.y=2;P.Mira.hp=18;
+    P.Soren.x=7;P.Soren.y=6;P.Soren.hp=8;P.Lina.x=6;P.Lina.y=5;P.Kael.x=9;P.Kael.y=4;P.Kael.hp=20;
+    log('☠ <b>Malachar</b> the Dread Captain has fallen!','good');
+    log('🏆 All three waves defeated — the banner is raised!','good');
+    endGame(true);}
+  units.forEach(u=>{u.px=u.x*T;u.py=u.y*T;});refresh();}
+
+init();
+const demo=new URLSearchParams(location.search).get('demo');
+if(demo)stageDemo(+demo);
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
